@@ -96,7 +96,7 @@ section {
 	justify-content: center;
 	align-items: center;
 	padding: 20px;
-	min-height: calc(100vh - navbar height);
+	min-height: calc(100vh - 100px);
 }
 .home-col1,
 .home-col2 {
