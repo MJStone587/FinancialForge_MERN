@@ -1,6 +1,6 @@
 import React from "react";
 import "../index.css";
-import forgeIcon from "../images/forge-ltblue.png";
+import forgeIcon from "../images/forge-orange.png";
 import { Link } from "react-router-dom";
 import { useAuthContext } from "../hooks/useAuthContext";
 import { useLogout } from "../hooks/useLogout";
@@ -17,21 +17,8 @@ function Header() {
 		logout();
 	};
 
-	/*
-  <div className="header-right">
-  {user && <span className="welcome-sign">{user.email}</span>}
-  <span
-    className="material-symbols-outlined"
-    id="hamburger"
-    onClick={props.toggleNav}
-  >
-    menu
-  </span>
-</div>
-*/
-
 	return (
-		<Navbar expand='md' bg='dark' variant='dark' collapseOnSelect>
+		<Navbar expand='md' collapseOnSelect>
 			<Container fluid>
 				<Navbar.Brand href='/'>
 					<img src={forgeIcon} alt='Forge Icon' id='header-image'></img>

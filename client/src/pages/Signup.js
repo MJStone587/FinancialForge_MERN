@@ -1,8 +1,5 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import Button from "react-bootstrap/Button";
-import Form from "react-bootstrap/Form";
-import InputGroup from "react-bootstrap/InputGroup";
 
 function Signup() {
 	// state managment and variables
@@ -14,7 +11,7 @@ function Signup() {
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState("");
 	const [success, setSuccess] = useState("");
-	const [emptyFields, setEmptyFields] = useState("");
+	const [emptyFields, setEmptyFields] = useState([]);
 	const labelFirstName = "First Name";
 	const labelLastName = "Last Name";
 	const labelEmail = "Email";
@@ -61,74 +58,77 @@ function Signup() {
 
 	return (
 		<section>
-			<div id='signup-container'>
-				<div id='signup-card'>
-					<div id='signup-card-left'>
-						<h2>Already A Member or</h2>
-						<p>
-							Don't want to create a login? Use our sample login to test the apps functionality.
-						</p>
-						<Link to='/login'>Login</Link>
-					</div>
-					<div id='signup-card-right'>
-						<Form id='signup-form' onSubmit={submitHandler}>
-							<Form.Label visuallyHidden='true'>First Name</Form.Label>
-							<Form.Control
+			<div className='signup-container'>
+				<div className='signup-card'>
+					<div className='signup-card-form'>
+						<div className='form-title'>
+							<h2>Create Your Account</h2>
+							<p>Start forging your financial future</p>
+						</div>
+						<form className='signup-form' onSubmit={submitHandler}>
+							<input
 								type='text'
 								placeholder='First Name'
 								aria-label={labelFirstName}
-								aria-required='true'
 								value={firstName}
-								id='firstName'
 								onChange={(e) => setFirstName(e.target.value)}
-								className={emptyFields.includes("firstName") ? "error" : ""}
+								className={`firstName ${emptyFields.includes("email") ? "error" : ""}`}
 							/>
-							<Form.Label visuallyHidden='true'>Last Name</Form.Label>
-							<Form.Control
+							<input
 								type='text'
 								placeholder='Last Name'
 								aria-label={labelLastName}
-								aria-required='true'
 								value={lastName}
-								id='lastName'
 								onChange={(e) => setLastName(e.target.value)}
-								className={emptyFields.includes("lastName") ? "error" : ""}
+								className={`lastName ${emptyFields.includes("email") ? "error" : ""}`}
 							/>
-							<Form.Label visuallyHidden='true'>Email</Form.Label>
-							<Form.Control
+							<input
 								type='email'
 								placeholder='Email'
 								aria-label={labelEmail}
-								aria-required='true'
-								id='email'
 								value={email}
 								onChange={(e) => setEmail(e.target.value)}
-								className={emptyFields.includes("email") ? "error" : ""}
+								className={`email ${emptyFields.includes("email") ? "error" : ""}`}
 							/>
-							<InputGroup bsPrefix='signup-password-field '>
-								<Form.Label visuallyHidden='true'>Password</Form.Label>
-								<Form.Control
+							<div className='signup-password-div'>
+								<input
 									type={visiblePass ? "password" : "text"}
 									placeholder='Password'
 									aria-label={labelPassword}
-									aria-required='true'
-									id='password'
 									value={password}
 									onChange={(e) => setPassword(e.target.value)}
-									className={emptyFields.includes("password") ? "error" : ""}
+									className={`password-input ${emptyFields.includes("password") ? "error" : ""}`}
 								/>
-								<InputGroup.Text>
-									<span className='material-symbols-outlined eye faded' onClick={eyeClickHandler}>
-										{isVisible ? "visibility_off" : "visibility"}
-									</span>
-								</InputGroup.Text>
-							</InputGroup>
-							<Button type='submit' className='submitBtn'>
-								Sign Up
-							</Button>
-						</Form>
-						{error && <p className='error-message'>{error}</p>}
-						{success && <p className='success-message'>{success}</p>}
+								<button
+									className='material-symbols-outlined passwordEye'
+									onClick={eyeClickHandler}
+									aria-label={visiblePass ? "Show password" : "Hide password"}
+								>
+									{isVisible ? "visibility_off" : "visibility"}
+								</button>
+							</div>
+							<button type='submit' className='submitBtn'>
+								SIGN UP
+							</button>
+							{error && <p className='error-message'>{error}</p>}
+							{success && <p className='success-message'>{success}</p>}
+						</form>
+					</div>
+					<div className='signup-text-container'>
+						<div className='signup-text-title'>
+							<h2>Forge Your Financial Future</h2>
+						</div>
+						<div className='signup-text-list'>
+							<ul className='signup-text-list'>
+								<li>Track your income</li>
+								<li>Organize your expense</li>
+								<li>Understand your spending</li>
+							</ul>
+						</div>
+						<div className='signup-text-login'>
+							<p>Already have an account?</p>
+							<Link to='/login'>Login</Link>
+						</div>
 					</div>
 				</div>
 			</div>

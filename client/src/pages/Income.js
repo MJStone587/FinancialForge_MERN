@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useIncDataContext } from "../hooks/useIncDataContext";
 import { useAuthContext } from "../hooks/useAuthContext";
 import Form from "react-bootstrap/Form";
@@ -40,7 +40,7 @@ function Income() {
 						"Content-Type": "application/json",
 						Authorization: `Bearer ${user.token}`,
 					},
-				}
+				},
 			);
 			const json = await response.json();
 
@@ -145,7 +145,7 @@ function Income() {
 					"Content-Type": "application/json",
 					Authorization: `Bearer ${user.token}`,
 				},
-			}
+			},
 		);
 
 		const json = await response.json();
@@ -180,7 +180,7 @@ function Income() {
 				mode: "cors",
 				method: "DELETE",
 				headers: { Authorization: `Bearer ${user.token}` },
-			}
+			},
 		);
 		const json = await response.json();
 
@@ -229,12 +229,14 @@ function Income() {
 	return (
 		<section>
 			<div className='finance-display'>
+				<div className='finance-display-heading'>
+					<h2>INCOME MANAGEMENT</h2>
+					<p>Track and manage your sources of income.</p>
+				</div>
 				<div className='finance-display-left'>
-					<div className='finance-display-heading'>
-						<h2 id='income-table-title'>Income List</h2>
-					</div>
 					<div className='finance-displayPerPage-container'>
-						<p>Display Per Page:</p>
+						<p>Item Records</p>
+						<p>Show</p>
 						<Form.Select size='sm' onChange={handleDocsPerPage}>
 							<option value='10'>Default(10)</option>
 							<option value='3'>3</option>
@@ -245,26 +247,17 @@ function Income() {
 					<div className='finance-table-container' ref={incomeTableDisplayRef}>
 						<table className='finance-table'>
 							<thead>
-								<tr id='heading-columns-income'>
-									<th>Edit</th>
+								<tr className='heading-columns-income'>
 									<th>Name</th>
 									<th>Total</th>
 									<th>Date</th>
-									<th>Delete</th>
+									<th>Action</th>
 								</tr>
 							</thead>
-							<tbody id='expense-table-body'>
+							<tbody className='expense-table-body'>
 								{data &&
 									data.map((item) => (
 										<tr key={item._id}>
-											<td className='edit-td'>
-												<span
-													className='material-symbols-outlined'
-													onClick={() => handleUpdate(item)}
-												>
-													Edit
-												</span>
-											</td>
 											<td className='name-td modalOpen' onClick={modalOn}>
 												<p>{item.name}</p>
 											</td>
@@ -301,9 +294,16 @@ function Income() {
 											<td>
 												<p>{item.date_received_med}</p>
 											</td>
-											<td className='delete-td'>
+											<td className='action-td'>
 												<span onClick={() => handleDel(item)} className='material-symbols-outlined'>
 													Delete
+												</span>
+
+												<span
+													className='material-symbols-outlined'
+													onClick={() => handleUpdate(item)}
+												>
+													Edit
 												</span>
 											</td>
 										</tr>

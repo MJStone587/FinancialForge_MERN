@@ -1,7 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-//import { useState } from "react";
 import { useAuthContext } from "./hooks/useAuthContext";
-//import "./index.css";
 import "bootstrap/dist/css/bootstrap.css";
 import Home from "./pages/Home.js";
 import Income from "./pages/Income.js";

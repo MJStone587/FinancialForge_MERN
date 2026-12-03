@@ -254,7 +254,7 @@ const Receipt = () => {
 					</div>
 					<div className='finance-displayPerPage-container'>
 						<p>Display Per Page:</p>
-						<Form.Select size='sm' onChange={handleDocsPerPage}>
+						<Form.Select size='md' onChange={handleDocsPerPage}>
 							<option value='10'>Default(10)</option>
 							<option value='3'>3</option>
 							<option value='5'>5</option>
