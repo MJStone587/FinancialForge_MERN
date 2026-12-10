@@ -402,16 +402,30 @@ select.error {
 
 .finance-display-heading {
 	grid-column: 1 / -1;
-	color: var(--forge-white);
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding-bottom: 0.5rem;
 }
 
-.finance-display-heading h2 {
-	font-size: 1.75rem;
-	margin-bottom: 0.5rem;
+.finance-eyebrow {
+	color: var(--forge-ember);
+	font-size: 0.85rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.finance-display-heading h1 {
+	color: var(--forge-white);
+	font-size: clamp(2rem, 3vw, 2.5rem);
+	font-weight: 600;
+	margin: 0;
 }
 
 .finance-display-heading p {
 	color: var(--forge-silver);
+	font-size: 1rem;
 	margin: 0;
 }
 #income-table-wrapper {

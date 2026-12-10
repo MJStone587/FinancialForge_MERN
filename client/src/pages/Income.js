@@ -227,7 +227,8 @@ function Income() {
 		<section>
 			<div className='finance-display'>
 				<div className='finance-display-heading'>
-					<h2>INCOME MANAGEMENT</h2>
+					<span className='finance-eyebrow'>Income Management</span>
+					<h1>Income</h1>
 					<p>Track and manage your sources of income.</p>
 				</div>
 				<div className='finance-display-left'>
