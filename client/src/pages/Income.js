@@ -1,9 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useIncDataContext } from "../hooks/useIncDataContext";
 import { useAuthContext } from "../hooks/useAuthContext";
-import Form from "react-bootstrap/Form";
-import Button from "react-bootstrap/Button";
-import FloatingLabel from "react-bootstrap/FloatingLabel";
 import Modal from "react-bootstrap/Modal";
 
 function Income() {
@@ -16,7 +13,7 @@ function Income() {
 	const [updated, setUpdated] = useState(false);
 	//const [isLoading, setIsLoading] = useState(true);
 	const [deletion, setDeletion] = useState(true);
-	const [docsPerPage, setDocsPerPage] = useState(10);
+	const [docsPerPage, setDocsPerPage] = useState(5);
 	const [currentPage, setCurrentPage] = useState(1);
 	const [totalPages, setTotalPages] = useState();
 	const [modal, setModal] = useState(false);
@@ -28,7 +25,6 @@ function Income() {
 	const [success, setSuccess] = useState("");
 	const [emptyFields, setEmptyFields] = useState([]);
 	const incomeTableDisplayRef = useRef(null);
-	const selectedPageRef = useRef(null);
 
 	useEffect(() => {
 		const fetchIncome = async () => {
@@ -210,7 +206,8 @@ function Income() {
 		setSuccess(null);
 	};
 	const handleDocsPerPage = (e) => {
-		setDocsPerPage(e.target.value);
+		setDocsPerPage(Number(e.target.value));
+		setCurrentPage(1);
 	};
 	const clickPage = (selectedPage) => {
 		setCurrentPage(selectedPage);
@@ -234,22 +231,27 @@ function Income() {
 					<p>Track and manage your sources of income.</p>
 				</div>
 				<div className='finance-display-left'>
-					<div className='finance-displayPerPage-container'>
-						<p>Item Records</p>
-						<p>Show</p>
-						<Form.Select size='sm' onChange={handleDocsPerPage}>
-							<option value='10'>Default(10)</option>
-							<option value='3'>3</option>
-							<option value='5'>5</option>
-							<option value='15'>15</option>
-						</Form.Select>
+					<div className='finance-table-heading'>
+						<h4>Income Records</h4>
+						<div className='count-display'>
+							<p>Show:</p>
+							<select
+								aria-label='Records per page'
+								value={docsPerPage}
+								onChange={handleDocsPerPage}
+							>
+								<option value={5}>5</option>
+								<option value={10}>10</option>
+								<option value={15}>15</option>
+							</select>
+						</div>
 					</div>
 					<div className='finance-table-container' ref={incomeTableDisplayRef}>
 						<table className='finance-table'>
 							<thead>
 								<tr className='heading-columns-income'>
 									<th>Name</th>
-									<th>Total</th>
+									<th>Amount</th>
 									<th>Date</th>
 									<th>Action</th>
 								</tr>
@@ -288,23 +290,35 @@ function Income() {
 												</Modal.Body>
 												<Modal.Footer>{item.description}</Modal.Footer>
 											</Modal>
-											<td>
-												<p>${item.total}</p>
+											<td className='table-col-total'>
+												<p>
+													{Number(item.total).toLocaleString("en-US", {
+														style: "currency",
+														currency: "USD",
+													})}
+												</p>
 											</td>
 											<td>
 												<p>{item.date_received_med}</p>
 											</td>
 											<td className='action-td'>
-												<span onClick={() => handleDel(item)} className='material-symbols-outlined'>
-													Delete
-												</span>
-
-												<span
-													className='material-symbols-outlined'
+												<button
+													type='button'
+													className='edit-button'
+													aria-label={`Edit ${item.name}`}
 													onClick={() => handleUpdate(item)}
 												>
-													Edit
-												</span>
+													<span className='material-symbols-outlined'>edit</span>
+												</button>
+
+												<button
+													type='button'
+													className='delete-button'
+													aria-label={`Delete ${item.name}`}
+													onClick={() => handleDel(item)}
+												>
+													<span className='material-symbols-outlined'>delete</span>
+												</button>
 											</td>
 										</tr>
 									))}
@@ -312,94 +326,103 @@ function Income() {
 						</table>
 					</div>
 					<div className='pagination'>
-						<button onClick={handlePrevPage}>Prev</button>
-						{pagesDisplay &&
-							pagesDisplay.map((index) => (
-								<li
-									className={currentPage === index ? "isIncClicked" : "notClicked"}
-									ref={selectedPageRef}
-									key={index}
-									onClick={() => clickPage(index)}
-								>
-									{index}
-								</li>
-							))}
-						<button onClick={handleNextPage}>Next</button>
+						<button onClick={handlePrevPage} disabled={currentPage <= 1}>
+							Prev
+						</button>
+
+						{pagesDisplay.map((index) => (
+							<button
+								key={index}
+								className={currentPage === index ? "active-page" : ""}
+								aria-current={currentPage === index ? "page" : undefined}
+								onClick={() => clickPage(index)}
+							>
+								{index}
+							</button>
+						))}
+
+						<button onClick={handleNextPage} disabled={!totalPages || currentPage >= totalPages}>
+							Next
+						</button>
 					</div>
 				</div>
 				<aside className='finance-display-right'>
 					<div className='finance-form-header'>
-						<h2>+ Create New Income</h2>
+						<h2>{showUpdateBtn ? "Edit Income" : "+ Add Income"}</h2>
 					</div>
-					<Form id='income-form'>
-						<FloatingLabel controlId='income-title' label='Title'>
-							<Form.Control
-								type='text'
-								onChange={(e) => setName(e.target.value)}
-								value={name}
-								placeholder='Title'
-								className={emptyFields.includes("name") ? "error" : ""}
-							/>
-						</FloatingLabel>
-						<FloatingLabel controlId='income-description' label='Description'>
-							<Form.Control
-								placeholder='Description'
-								type='text'
-								onChange={(e) => setDescription(e.target.value)}
-								value={description}
-								className={emptyFields.includes("description") ? "error" : ""}
-							/>
-						</FloatingLabel>
-						<FloatingLabel controlId='income-category' label='Category'>
-							<Form.Select
-								name='income-category'
-								onChange={(e) => setCategory(e.target.value)}
-								value={category}
-								className={emptyFields.includes("category") ? "error" : ""}
-							>
-								<option value='' defaultValue></option>
-								<option value='Job'>Job</option>
-								<option value='Gift'>Gift</option>
-								<option value='Investment'>Investment</option>
-								<option value='Savings'>Savings</option>
-								<option value='Other'>Other</option>
-							</Form.Select>
-						</FloatingLabel>
-						<FloatingLabel controlId='income-total' label='Total'>
-							<Form.Control
-								type='number'
-								placeholder='Total'
-								onChange={(e) => setTotal(e.target.value)}
-								value={total}
-								className={emptyFields.includes("total") ? "error" : ""}
-							/>
-						</FloatingLabel>
-						<FloatingLabel controlId='income-date' label='Date'>
-							<Form.Control
-								type='date'
-								onChange={(e) => {
-									setDate(e.target.value);
-								}}
-								value={dateReceived}
-								selected={dateReceived}
-								placeholder='Date'
-								className={emptyFields.includes("date") ? "error" : "date"}
-							/>
-						</FloatingLabel>
-						<Button onClick={submitHandler} bsPrefix={showUpdateBtn ? "disabled" : ""}>
-							CREATE Income
-						</Button>
-						<Button onClick={updateHandler} bsPrefix={showUpdateBtn ? "" : "disabled"}>
-							UPDATE Income
-						</Button>
-						<Button onClick={clearBtn} variant='light' bsPrefix={showUpdateBtn ? "" : "disabled"}>
-							Clear
-						</Button>
+
+					<form id='income-form' onSubmit={showUpdateBtn ? updateHandler : submitHandler}>
+						<label htmlFor='income-title'>Title</label>
+						<input
+							id='income-title'
+							type='text'
+							placeholder='Income name'
+							value={name}
+							onChange={(e) => setName(e.target.value)}
+							className={emptyFields.includes("name") ? "error" : ""}
+						/>
+
+						<label htmlFor='income-description'>Description</label>
+						<textarea
+							id='income-description'
+							placeholder='Enter description'
+							value={description}
+							onChange={(e) => setDescription(e.target.value)}
+							className={emptyFields.includes("description") ? "error" : ""}
+						/>
+
+						<label htmlFor='income-category'>Category</label>
+						<select
+							id='income-category'
+							value={category}
+							onChange={(e) => setCategory(e.target.value)}
+							className={emptyFields.includes("category") ? "error" : ""}
+						>
+							<option value=''>Select category</option>
+							<option value='Job'>Job</option>
+							<option value='Gift'>Gift</option>
+							<option value='Investment'>Investment</option>
+							<option value='Savings'>Savings</option>
+							<option value='Other'>Other</option>
+						</select>
+
+						<label htmlFor='income-total'>Amount</label>
+						<input
+							id='income-total'
+							type='number'
+							step='0.01'
+							placeholder='0.00'
+							value={total}
+							onChange={(e) => setTotal(e.target.value)}
+							className={emptyFields.includes("total") ? "error" : ""}
+						/>
+
+						<label htmlFor='income-date'>Date Received</label>
+						<input
+							id='income-date'
+							type='date'
+							value={dateReceived}
+							onChange={(e) => setDate(e.target.value)}
+							className={
+								emptyFields.includes("date") || emptyFields.includes("dateReceived") ? "error" : ""
+							}
+						/>
+
+						<button type='submit' className='finance-submit'>
+							{showUpdateBtn ? "Update Income" : "Add Income"}
+						</button>
+
+						{showUpdateBtn && (
+							<button type='button' className='finance-cancel' onClick={clearBtn}>
+								Cancel
+							</button>
+						)}
+
 						<div className='warning-text'>
 							{error && <p className='error-message'>{error}</p>}
 							{success && <p className='success-message'>{success}</p>}
 						</div>
-					</Form>
+					</form>
 				</aside>
 			</div>
 		</section>
