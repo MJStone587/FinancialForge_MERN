@@ -16,7 +16,7 @@ function Income() {
 	const [docsPerPage, setDocsPerPage] = useState(5);
 	const [currentPage, setCurrentPage] = useState(1);
 	const [totalPages, setTotalPages] = useState();
-	const [modal, setModal] = useState(false);
+	const [selectedIncome, setSelectedIncome] = useState(null);
 	const [description, setDescription] = useState("");
 	const [category, setCategory] = useState("");
 	const [total, setTotal] = useState("");
@@ -187,12 +187,6 @@ function Income() {
 			console.log("The response failed");
 		}
 	};
-	const modalOn = () => {
-		setModal(true);
-	};
-	const modalOff = () => {
-		setModal(false);
-	};
 
 	const clearBtn = (e) => {
 		e.preventDefault();
@@ -261,35 +255,53 @@ function Income() {
 								{data &&
 									data.map((item) => (
 										<tr key={item._id}>
-											<td className='name-td modalOpen' onClick={modalOn}>
-												<p>{item.name}</p>
+											<td className='name-td'>
+												<button
+													type='button'
+													className='record-name-button'
+													onClick={() => setSelectedIncome(item)}
+												>
+													{item.name}
+												</button>
 											</td>
 											<Modal
-												show={modal}
-												backdrop='true'
-												animation='true'
-												onHide={modalOff}
+												show={selectedIncome !== null}
+												onHide={() => setSelectedIncome(null)}
 												size='lg'
 												centered
-												keyboard='true'
+												keyboard
 											>
-												<Modal.Header closeButton>
-													<Modal.Title id='modal-content-header'>{item.name}</Modal.Title>
-												</Modal.Header>
-												<Modal.Body>
-													<p>
-														<strong>Date Received: </strong>
-														{item.dateReceived.split("T")[0]}
-													</p>
-													<p>
-														<strong>Category: </strong>
-														{item.category}
-													</p>
-													<p>
-														<strong>Total: </strong>${item.total}
-													</p>
-												</Modal.Body>
-												<Modal.Footer>{item.description}</Modal.Footer>
+												{selectedIncome && (
+													<>
+														<Modal.Header closeButton>
+															<Modal.Title id='modal-content-header'>
+																{selectedIncome.name}
+															</Modal.Title>
+														</Modal.Header>
+
+														<Modal.Body>
+															<p>
+																<strong>Date Received: </strong>
+																{selectedIncome.dateReceived.split("T")[0]}
+															</p>
+
+															<p>
+																<strong>Category: </strong>
+																{selectedIncome.category}
+															</p>
+
+															<p>
+																<strong>Total: </strong>
+																{Number(selectedIncome.total).toLocaleString("en-US", {
+																	style: "currency",
+																	currency: "USD",
+																})}
+															</p>
+														</Modal.Body>
+
+														<Modal.Footer>{selectedIncome.description}</Modal.Footer>
+													</>
+												)}
 											</Modal>
 											<td className='table-col-total'>
 												<p>

@@ -1,11 +1,6 @@
-import React from "react";
-import { useRef, useEffect, useMemo } from "react";
-import { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useExpDataContext } from "../hooks/useExpDataContext";
 import { useAuthContext } from "../hooks/useAuthContext";
-import Form from "react-bootstrap/Form";
-import Button from "react-bootstrap/Button";
-import FloatingLabel from "react-bootstrap/FloatingLabel";
 import Modal from "react-bootstrap/Modal";
 
 const Receipt = () => {
@@ -14,12 +9,11 @@ const Receipt = () => {
 	const [_id, set_id] = useState("");
 	const [name, setName] = useState("");
 	const [showUpdateBtn, setShowUpdateBtn] = useState(false);
-	const [docsPerPage, setDocsPerPage] = useState(10);
+	const [docsPerPage, setDocsPerPage] = useState(5);
 	const [currentPage, setCurrentPage] = useState(1);
-	const [totalPages, setTotalPages] = useState();
-	const [modal, setModal] = useState(false);
+	const [totalPages, setTotalPages] = useState(0);
+	const [selectedExpense, setSelectedExpense] = useState(null);
 	const [updated, setUpdated] = useState(false);
-	//const [loading, setLoading] = useState();
 	const [newDoc, setNewDoc] = useState(false);
 	const [deletion, setDeletion] = useState(true);
 	const [description, setDescription] = useState("");
@@ -30,57 +24,78 @@ const Receipt = () => {
 	const [error, setError] = useState(null);
 	const [success, setSuccess] = useState("");
 	const [emptyFields, setEmptyFields] = useState([]);
-	const expenseTableDisplayRef = useRef(null);
-	const selectedPageRef = useRef(null);
 
 	useEffect(() => {
 		const fetchData = async () => {
 			const response = await fetch(
 				`https://financialforge-mern.onrender.com/catalog/expense?currentPage=${currentPage}&docsPerPage=${docsPerPage}`,
 				{
+					mode: "cors",
 					headers: {
-						mode: "cors",
 						"Content-Type": "application/json",
 						Authorization: `Bearer ${user.token}`,
 					},
-				}
+				},
 			);
+
 			const json = await response.json();
 
 			if (response.ok) {
-				dispatch({ type: "SET_DATA", payload: json.expenseList });
-				setTotalPages(Math.ceil(json.docTotal / docsPerPage));
-				//setLoading(false);
+				dispatch({
+					type: "SET_DATA",
+					payload: json.expenseList,
+				});
+
+				const pageCount = Math.ceil(json.docTotal / docsPerPage);
+
+				setTotalPages(pageCount);
+				setCurrentPage((page) => Math.min(page, Math.max(1, pageCount)));
+
 				setUpdated(false);
 				setDeletion(false);
 				setNewDoc(false);
-			} else if (!response.ok) {
+			} else {
 				console.log("Error Fetching Data", json.error);
-				//setLoading(true);
 			}
 		};
-		if (!user) {
-			console.log("Unauthorized Access! Please login or create an account to continue.");
-		} else {
+
+		if (user) {
 			fetchData();
 		}
 	}, [dispatch, user, currentPage, docsPerPage, updated, deletion, newDoc]);
 
-	const modalOn = () => {
-		setModal(true);
-	};
-	const modalOff = () => {
-		setModal(false);
+	// Format currency
+	const formatCurrency = (amount) => {
+		return Number(amount).toLocaleString("en-US", {
+			style: "currency",
+			currency: "USD",
+		});
 	};
 
-	//Form Submit Handler
+	// Reset form fields
+	const resetForm = () => {
+		set_id("");
+		setName("");
+		setDescription("");
+		setTotal("");
+		setDate("");
+		setCategory("");
+		setPaymentType("");
+		setShowUpdateBtn(false);
+		setError(null);
+		setEmptyFields([]);
+		setSuccess("");
+	};
+
+	// Create expense
 	const submitHandler = async (e) => {
 		e.preventDefault();
+
 		if (!user) {
-			setError("Unauthorized Access! Please login or create an account to continue.");
+			setError("Unauthorized Access! Please log in.");
 			return;
 		}
-		// create expense object from input data
+
 		const expense = {
 			name,
 			description,
@@ -90,86 +105,88 @@ const Receipt = () => {
 			category,
 		};
 
-		// wait for response from server
 		const response = await fetch(
 			"https://financialforge-mern.onrender.com/catalog/expense/create",
 			{
+				mode: "cors",
 				method: "POST",
 				body: JSON.stringify(expense),
 				headers: {
-					mode: "cors",
 					"Content-Type": "application/json",
 					Authorization: `Bearer ${user.token}`,
 				},
-			}
+			},
 		);
+
 		const json = await response.json();
 
-		// handle error and success
 		if (!response.ok) {
 			setError(json.error);
 			setSuccess("");
-			setEmptyFields(json.emptyFields);
-			setNewDoc(true);
-		} else if (response.ok) {
-			setName("");
-			setDescription("");
-			setTotal("");
-			setDate("");
-			setCategory("");
-			setPaymentType("");
-			setError(null);
-			setEmptyFields([]);
+			setEmptyFields(json.emptyFields || []);
+		} else {
+			resetForm();
 			setSuccess("Success: New expense has been added!");
 			dispatch({ type: "CREATE_DATA", payload: json });
+			setNewDoc(true);
 		}
 	};
 
+	// Pagination
 	const handleDocsPerPage = (e) => {
-		setDocsPerPage(e.target.value);
+		setDocsPerPage(Number(e.target.value));
+		setCurrentPage(1);
 	};
+
 	const clickPage = (selectedPage) => {
 		setCurrentPage(selectedPage);
-		// selected page color change to blue previous page back to white
 	};
+
 	const handleNextPage = () => {
-		setCurrentPage((prevPage) => Math.min(prevPage + 1, totalPages));
+		setCurrentPage((prevPage) => Math.min(prevPage + 1, Math.max(1, totalPages)));
 	};
+
 	const handlePrevPage = () => {
 		setCurrentPage((prevPage) => Math.max(prevPage - 1, 1));
 	};
-	// adjust pages according to data and docsPerPage
+
 	const pagesDisplay = useMemo(() => {
 		return Array.from({ length: totalPages }, (_, index) => index + 1);
 	}, [totalPages]);
 
-	//delete handler
+	// Delete expense
 	const handleDel = async (selectedItem) => {
-		// check if user is logged in
 		if (!user) {
-			setError("Unauthorized Access! Please login or create an account to continue.");
+			setError("Unauthorized Access! Please log in.");
 			return;
 		}
-		//fetch request to server
+
 		const response = await fetch(
 			"https://financialforge-mern.onrender.com/catalog/expense/" + selectedItem._id,
 			{
 				mode: "cors",
 				method: "DELETE",
-				headers: { Authorization: `Bearer ${user.token}` },
-			}
+				headers: {
+					Authorization: `Bearer ${user.token}`,
+				},
+			},
 		);
+
 		const json = await response.json();
 
 		if (response.ok) {
 			dispatch({ type: "DELETE_DATA", payload: json });
 			setDeletion(true);
+
+			if (_id === selectedItem._id) {
+				resetForm();
+			}
 		} else {
 			console.log("The response failed");
 		}
 	};
 
-	//form update handler
+	// Populate form for editing
 	const handleUpdate = (selectedItem) => {
 		setName(selectedItem.name);
 		setCategory(selectedItem.category);
@@ -179,16 +196,20 @@ const Receipt = () => {
 		setTotal(selectedItem.total);
 		set_id(selectedItem._id);
 		setShowUpdateBtn(true);
+		setError(null);
+		setSuccess("");
+		setEmptyFields([]);
 	};
 
-	//API UPDATE HANDLER
+	// Update expense
 	const updateHandler = async (e) => {
 		e.preventDefault();
-		// expense object from input data
+
 		if (!user) {
-			setError("Unauthorized Access! Please login or create an account to continue.");
+			setError("Unauthorized Access! Please log in.");
 			return;
 		}
+
 		const expense = {
 			name,
 			description,
@@ -198,254 +219,307 @@ const Receipt = () => {
 			category,
 		};
 
-		// put request to server to update single expense document
 		const response = await fetch(
 			"https://financialforge-mern.onrender.com/catalog/expense/" + _id,
 			{
+				mode: "cors",
 				method: "PUT",
 				body: JSON.stringify(expense),
 				headers: {
-					mode: "cors",
 					"Content-Type": "application/json",
 					Authorization: `Bearer ${user.token}`,
 				},
-			}
+			},
 		);
 
 		const json = await response.json();
-		// handle error and success
+
 		if (!response.ok) {
 			setError(json.error);
 			setSuccess("");
+			setEmptyFields(json.emptyFields || []);
 		} else {
-			setName("");
-			setDescription("");
-			setTotal("");
-			setDate("");
-			setCategory("");
-			setPaymentType("");
-			setError(null);
-			setEmptyFields([]);
-			setShowUpdateBtn(false);
+			resetForm();
 			setUpdated(true);
 			setSuccess("Success: Expense has been updated!");
 		}
-	};
-	//clear btn handler
-	const clearBtn = (e) => {
-		e.preventDefault();
-		setName("");
-		setDescription("");
-		setTotal("");
-		setDate("");
-		setCategory("");
-		setPaymentType("");
-		setShowUpdateBtn(false);
-		setError(null);
-		setSuccess(null);
 	};
 
 	return (
 		<section>
 			<div className='finance-display'>
+				{/* Page Heading */}
+				<div className='finance-display-heading'>
+					<span className='finance-eyebrow'>Expense Management</span>
+
+					<h1>Expenses</h1>
+
+					<p>Track, organize, and manage your spending.</p>
+				</div>
+
+				{/* Expense Records */}
 				<div className='finance-display-left'>
-					<div className='finance-display-heading'>
-						<h2 id='expense-table-title'>Expense List</h2>
+					<div className='finance-table-heading'>
+						<h4>Expense Records</h4>
+
+						<div className='count-display'>
+							<p>Show:</p>
+
+							<select
+								aria-label='Records per page'
+								value={docsPerPage}
+								onChange={handleDocsPerPage}
+							>
+								<option value='5'>5</option>
+								<option value='10'>10</option>
+								<option value='15'>15</option>
+							</select>
+						</div>
 					</div>
-					<div className='finance-displayPerPage-container'>
-						<p>Display Per Page:</p>
-						<Form.Select size='md' onChange={handleDocsPerPage}>
-							<option value='10'>Default(10)</option>
-							<option value='3'>3</option>
-							<option value='5'>5</option>
-							<option value='15'>15</option>
-						</Form.Select>
-					</div>
-					<div className='finance-table-container' ref={expenseTableDisplayRef}>
+
+					{/* Expense Table */}
+					<div className='finance-table-container'>
 						<table className='finance-table'>
 							<thead>
-								<tr id='heading-columns-expense'>
-									<th>Edit</th>
+								<tr className='heading-columns-expense'>
 									<th>Name</th>
-									<th>Total</th>
+									<th>Amount</th>
 									<th>Date</th>
-									<th>Delete</th>
+									<th>Action</th>
 								</tr>
 							</thead>
-							<tbody>
+
+							<tbody className='expense-table-body'>
 								{data &&
 									data.map((item) => (
 										<tr key={item._id}>
-											<td className='edit-td'>
-												<span
-													className='material-symbols-outlined'
+											<td className='name-td'>
+												<button
+													type='button'
+													className='record-name-button'
+													onClick={() => setSelectedExpense(item)}
+												>
+													{item.name}
+												</button>
+											</td>
+
+											<td className='table-col-total'>
+												<p>{formatCurrency(item.total)}</p>
+											</td>
+
+											<td>
+												<p>{item.date_received_med}</p>
+											</td>
+
+											<td className='action-td'>
+												<button
+													type='button'
+													className='edit-button'
+													aria-label={`Edit ${item.name}`}
 													onClick={() => handleUpdate(item)}
 												>
-													Edit
-												</span>
-											</td>
-											<td className='name-td modalOpen' onClick={modalOn}>
-												{item.name}
-											</td>
-											<Modal
-												show={modal}
-												backdrop='true'
-												animation='true'
-												onHide={modalOff}
-												size='lg'
-												centered
-												keyboard='true'
-											>
-												<Modal.Header closeButton>
-													<Modal.Title id='modal-content-header'>{item.name}</Modal.Title>
-												</Modal.Header>
-												<Modal.Body>
-													<p>
-														<strong>Date Received: </strong>
-														{item.dateReceived.split("T")[0]}
-													</p>
-													<p>
-														<strong>Category: </strong>
-														{item.category}
-													</p>
-													<p>
-														<strong>Payment Type: </strong>
-														{item.paymentType}
-													</p>
-													<p>
-														<strong>Total: </strong>${item.total}
-													</p>
-												</Modal.Body>
-												<Modal.Footer>{item.description}</Modal.Footer>
-											</Modal>
-											<td>${item.total}</td>
-											<td>{item.date_received_med}</td>
-											<td className='delete-td'>
-												<span onClick={() => handleDel(item)} className='material-symbols-outlined'>
-													Delete
-												</span>
+													<span className='material-symbols-outlined'>edit</span>
+												</button>
+
+												<button
+													type='button'
+													className='delete-button'
+													aria-label={`Delete ${item.name}`}
+													onClick={() => handleDel(item)}
+												>
+													<span className='material-symbols-outlined'>delete</span>
+												</button>
 											</td>
 										</tr>
 									))}
+
+								{data && data.length === 0 && (
+									<tr>
+										<td colSpan='4' className='finance-empty'>
+											No expense records found.
+										</td>
+									</tr>
+								)}
 							</tbody>
 						</table>
 					</div>
+
+					{/* Pagination */}
 					<div className='pagination'>
-						<button onClick={handlePrevPage}>Prev</button>
-						{pagesDisplay &&
-							pagesDisplay.map((index) => (
-								<li
-									className={currentPage === index ? "isExpClicked" : "notClicked"}
-									ref={selectedPageRef}
-									key={index}
-									onClick={() => clickPage(index)}
-								>
-									{index}
-								</li>
-							))}
-						<button onClick={handleNextPage}>Next</button>
+						<button type='button' onClick={handlePrevPage} disabled={currentPage <= 1}>
+							Prev
+						</button>
+
+						{pagesDisplay.map((index) => (
+							<button
+								type='button'
+								key={index}
+								className={currentPage === index ? "active-page" : ""}
+								aria-current={currentPage === index ? "page" : undefined}
+								onClick={() => clickPage(index)}
+							>
+								{index}
+							</button>
+						))}
+
+						<button type='button' onClick={handleNextPage} disabled={currentPage >= totalPages}>
+							Next
+						</button>
 					</div>
 				</div>
+
+				{/* Expense Form */}
 				<aside className='finance-display-right'>
 					<div className='finance-form-header'>
-						<h2>+ Create New Expense</h2>
+						<h2>{showUpdateBtn ? "Edit Expense" : "+ Add Expense"}</h2>
 					</div>
-					<Form id='expense-form'>
-						<FloatingLabel label='Name'>
-							<Form.Control
-								id='expense-form-name'
-								type='text'
-								onChange={(e) => setName(e.target.value)}
-								value={name}
-								placeholder='Name'
-								className={emptyFields.includes("name") ? "error" : ""}
-							/>
-						</FloatingLabel>
-						<FloatingLabel label='Description'>
-							<Form.Control
-								type='text'
-								onChange={(e) => setDescription(e.target.value)}
-								value={description}
-								placeholder='Description'
-								className={emptyFields.includes("description") ? "error" : ""}
-							/>
-						</FloatingLabel>
-						<FloatingLabel label='Category'>
-							<Form.Select
-								id='expense-category'
-								onChange={(e) => setCategory(e.target.value)}
-								value={category}
-								placeholder='Category'
-								className={emptyFields.includes("category") ? "error" : ""}
-							>
-								<option value='' defaultValue></option>
-								<option value='Entertainment'>Entertainment</option>
-								<option value='Food'>Food</option>
-								<option value='House'>House</option>
-								<option value='Car'>Car</option>
-								<option value='Work'>Work</option>
-								<option value='Clothing'>Clothing</option>
-								<option value='Pet'>Pet</option>
-								<option value='Self-Care'>Self-Care</option>
-								<option value='Other'>Other</option>
-							</Form.Select>
-						</FloatingLabel>
-						<FloatingLabel label='Payment Type'>
-							<Form.Select
-								id='expense-type'
-								onChange={(e) => setPaymentType(e.target.value)}
-								value={paymentType}
-								placeholder='Payment Type'
-								className={emptyFields.includes("paymentType") ? "error" : ""}
-							>
-								<option value='' defaultValue></option>
-								<option value='Debit'>Debit</option>
-								<option value='Credit'>Credit</option>
-								<option value='Cash'>Cash</option>
-								<option value='Gift Card'>Gift Card</option>
-								<option value='Check'>Check</option>
-								<option value='Other'>Other</option>
-							</Form.Select>
-						</FloatingLabel>
-						<FloatingLabel label='Total'>
-							<Form.Control
-								id='expense-description'
-								type='number'
-								onChange={(e) => setTotal(e.target.value)}
-								placeholder='Total'
-								value={total}
-								className={emptyFields.includes("total") ? "error" : ""}
-							/>
-						</FloatingLabel>
-						<FloatingLabel label='Date'>
-							<Form.Control
-								type='date'
-								onChange={(e) => setDate(e.target.value)}
-								value={dateReceived}
-								selected={dateReceived}
-								placeholder='Date'
-								className={emptyFields.includes("dateReceived") ? "error" : "dateReceived"}
-							/>
-						</FloatingLabel>
-						<Button onClick={submitHandler} bsPrefix={showUpdateBtn ? "disabled" : ""}>
-							CREATE Expense
-						</Button>
-						<Button onClick={updateHandler} bsPrefix={showUpdateBtn ? "" : "disabled"}>
-							UPDATE Expense
-						</Button>
-						<Button
-							type='reset'
-							variant='light'
-							onClick={clearBtn}
-							bsPrefix={showUpdateBtn ? "" : "disabled"}
+
+					<form id='expense-form' onSubmit={showUpdateBtn ? updateHandler : submitHandler}>
+						<label htmlFor='expense-form-name'>Title</label>
+
+						<input
+							id='expense-form-name'
+							type='text'
+							value={name}
+							placeholder='Expense title'
+							onChange={(e) => setName(e.target.value)}
+							className={emptyFields.includes("name") ? "error" : ""}
+						/>
+
+						<label htmlFor='expense-description'>Description</label>
+
+						<textarea
+							id='expense-description'
+							value={description}
+							placeholder='Enter a description'
+							onChange={(e) => setDescription(e.target.value)}
+							className={emptyFields.includes("description") ? "error" : ""}
+						/>
+
+						<label htmlFor='expense-category'>Category</label>
+
+						<select
+							id='expense-category'
+							value={category}
+							onChange={(e) => setCategory(e.target.value)}
+							className={emptyFields.includes("category") ? "error" : ""}
 						>
-							Clear
-						</Button>
-						{error && <p className='error-message'>{error}</p>}
-						{success && <p className='success-message'>{success}</p>}
-					</Form>
+							<option value=''>Select category</option>
+							<option value='Entertainment'>Entertainment</option>
+							<option value='Food'>Food</option>
+							<option value='House'>House</option>
+							<option value='Car'>Car</option>
+							<option value='Work'>Work</option>
+							<option value='Clothing'>Clothing</option>
+							<option value='Pet'>Pet</option>
+							<option value='Self-Care'>Self-Care</option>
+							<option value='Other'>Other</option>
+						</select>
+
+						<label htmlFor='expense-type'>Payment Type</label>
+
+						<select
+							id='expense-type'
+							value={paymentType}
+							onChange={(e) => setPaymentType(e.target.value)}
+							className={emptyFields.includes("paymentType") ? "error" : ""}
+						>
+							<option value=''>Select payment type</option>
+							<option value='Debit'>Debit</option>
+							<option value='Credit'>Credit</option>
+							<option value='Cash'>Cash</option>
+							<option value='Gift Card'>Gift Card</option>
+							<option value='Check'>Check</option>
+							<option value='Other'>Other</option>
+						</select>
+
+						<label htmlFor='expense-total'>Amount</label>
+
+						<input
+							id='expense-total'
+							type='number'
+							step='0.01'
+							value={total}
+							placeholder='0.00'
+							onChange={(e) => setTotal(e.target.value)}
+							className={emptyFields.includes("total") ? "error" : ""}
+						/>
+
+						<label htmlFor='expense-date'>Date Paid</label>
+
+						<input
+							id='expense-date'
+							type='date'
+							value={dateReceived}
+							onChange={(e) => setDate(e.target.value)}
+							className={emptyFields.includes("dateReceived") ? "error" : ""}
+						/>
+
+						<button type='submit' className='finance-submit'>
+							{showUpdateBtn ? "Update Expense" : "Add Expense"}
+						</button>
+
+						{showUpdateBtn && (
+							<button type='button' className='finance-cancel' onClick={resetForm}>
+								Cancel
+							</button>
+						)}
+
+						{error && (
+							<p className='error-message' role='alert'>
+								{error}
+							</p>
+						)}
+
+						{success && (
+							<p className='success-message' role='status'>
+								{success}
+							</p>
+						)}
+					</form>
 				</aside>
 			</div>
+
+			{/* Expense Details Modal */}
+			<Modal
+				show={selectedExpense !== null}
+				onHide={() => setSelectedExpense(null)}
+				size='lg'
+				centered
+				keyboard
+			>
+				{selectedExpense && (
+					<>
+						<Modal.Header closeButton>
+							<Modal.Title id='modal-content-header'>{selectedExpense.name}</Modal.Title>
+						</Modal.Header>
+
+						<Modal.Body>
+							<p>
+								<strong>Date Paid: </strong>
+								{selectedExpense.dateReceived.split("T")[0]}
+							</p>
+
+							<p>
+								<strong>Category: </strong>
+								{selectedExpense.category}
+							</p>
+
+							<p>
+								<strong>Payment Type: </strong>
+								{selectedExpense.paymentType}
+							</p>
+
+							<p>
+								<strong>Total: </strong>
+								{formatCurrency(selectedExpense.total)}
+							</p>
+						</Modal.Body>
+
+						<Modal.Footer>{selectedExpense.description}</Modal.Footer>
+					</>
+				)}
+			</Modal>
 		</section>
 	);
 };
